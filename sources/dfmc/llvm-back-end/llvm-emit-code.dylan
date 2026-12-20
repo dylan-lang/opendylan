@@ -338,8 +338,13 @@ define method llvm-function-attributes
       otherwise =>
     end select;
   end if;
-  make(<llvm-attribute-list>,
-       return-attributes: return-attributes,
-       function-attributes: function-attributes,
-       parameter-attributes: parameter-attributes)
+  if (instance?(o.function, <&c-callable-function>))
+    llvm-c-function-attributes(back-end, o.function,
+                               function-attributes: function-attributes)
+  else
+    make(<llvm-attribute-list>,
+         return-attributes: return-attributes,
+         function-attributes: function-attributes,
+         parameter-attributes: parameter-attributes)
+  end if
 end method;

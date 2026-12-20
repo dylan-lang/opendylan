@@ -40,6 +40,69 @@ define c-function increment-ssize-t
   c-name: "incr_ssize_t";
 end;
 
+define c-function widen-unsigned-char
+  parameter x :: <c-raw-unsigned-char>;
+  result r :: <c-int>;
+  c-name: "widen_unsigned_char";
+end;
+
+define c-function widen-signed-char
+  parameter x :: <c-raw-signed-char>;
+  result r :: <c-int>;
+  c-name: "widen_signed_char";
+end;
+
+define c-function widen-unsigned-short
+  parameter x :: <c-raw-unsigned-short>;
+  result r :: <c-int>;
+  c-name: "widen_unsigned_short";
+end;
+
+define c-function widen-signed-short
+  parameter x :: <c-raw-signed-short>;
+  result r :: <c-int>;
+  c-name: "widen_signed_short";
+end;
+
+/// Integers narrower than an int, loaded from memory and passed to C.
+define test c-function-narrow-integer-test ()
+  with-stack-structure (p :: <c-signed-char*>)
+    pointer-value(p) := -5;
+    check-equal("c-function signed char argument is sign-extended",
+                -5, widen-signed-char(c-signed-char-at(p)));
+  end;
+  with-stack-structure (p :: <c-unsigned-char*>)
+    pointer-value(p) := 251;
+    check-equal("c-function unsigned char argument is zero-extended",
+                251, widen-unsigned-char(c-unsigned-char-at(p)));
+  end;
+  with-stack-structure (p :: <c-signed-short*>)
+    pointer-value(p) := -5;
+    check-equal("c-function signed short argument is sign-extended",
+                -5, widen-signed-short(c-signed-short-at(p)));
+  end;
+  with-stack-structure (p :: <c-unsigned-short*>)
+    pointer-value(p) := 65531;
+    check-equal("c-function unsigned short argument is zero-extended",
+                65531, widen-unsigned-short(c-unsigned-short-at(p)));
+  end;
+end;
+
+/// Machine words with more bits than a narrow parameter's type are
+/// passed as C would convert them, keeping only the low bits. On
+/// platforms where the callee relies on its caller having extended the
+/// value, such as x86_64, nothing else will discard the upper bits.
+define test c-function-narrow-integer-truncation-test ()
+  check-equal("c-function signed char argument from #x1FB",
+              -5, widen-signed-char(as(<machine-word>, #x1FB)));
+  check-equal("c-function unsigned char argument from -5",
+              251, widen-unsigned-char(as(<machine-word>, -5)));
+  check-equal("c-function signed short argument from #x1FFFB",
+              -5, widen-signed-short(as(<machine-word>, #x1FFFB)));
+  check-equal("c-function unsigned short argument from -5",
+              65531, widen-unsigned-short(as(<machine-word>, -5)));
+end;
+
 /// Try some C functions in some different ways.
 /// this could always use more tests.
 define test c-function-test ()

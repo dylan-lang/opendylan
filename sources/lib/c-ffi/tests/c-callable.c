@@ -19,6 +19,9 @@ extern void dylan_check(const char *description, long want, long got);
 extern signed long dylan_int_identity(signed long);
 extern signed long dylan_always_one(void);
 
+extern signed char dylan_signed_char_at(signed char *);
+extern signed short dylan_signed_short_at(signed short *);
+
 void callback_tests()
 {
   int i;
@@ -52,4 +55,11 @@ void callback_tests()
                 target, dylan_int_identity(target));
   }
   dylan_check("signed constant one callback", 1, dylan_always_one());
+
+  {
+    signed char c = -5;
+    signed short s = -5;
+    dylan_check("signed char callback result", -5, dylan_signed_char_at(&c));
+    dylan_check("signed short callback result", -5, dylan_signed_short_at(&s));
+  }
 }

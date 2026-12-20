@@ -1321,6 +1321,7 @@ define method emit-primitive-call
   let result
     = op--call(back-end, global, args,
                type: function-type.llvm-function-type-return-type,
+               attribute-list: llvm-c-function-attributes(back-end, primitive),
                calling-convention: calling-convention);
   computation-result(back-end, c, result);
 end method;
@@ -1352,6 +1353,7 @@ define method emit-primitive-call
   let result
     = op--call(back-end, function, args,
                type: function-type.llvm-function-type-return-type,
+               attribute-list: llvm-c-function-attributes(back-end, primitive),
                calling-convention: calling-convention);
   computation-result(back-end, c, result);
 end method;
@@ -1382,6 +1384,7 @@ define method emit-primitive-call
   let result
     = op--call(back-end, function, args,
                type: function-type.llvm-function-type-return-type,
+               attribute-list: llvm-c-function-attributes(back-end, primitive),
                calling-convention: calling-convention);
   computation-result(back-end, c, result);
 end method;
