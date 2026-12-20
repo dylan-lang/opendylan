@@ -22,6 +22,11 @@ Compiler
 * The LLVM compiler back-end now supports compiling code that accesses
   bitfield slots of :lib:`c-ffi` ``C-struct`` objects.
 
+* The LLVM compiler back-end now extends ``char`` and ``short`` values when passing
+  them to C functions and returning them from ``define C-callable-wrapper``
+  functions, as required by some ABIs, including Apple's for arm64.  Previously
+  negative values could be received as large positive ones.
+
 Bundled Library Updates
 =======================
 
