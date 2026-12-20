@@ -52,4 +52,4 @@ if test ! -d "$helper"; then
 fi
 
 
-$lldb -O "command script import $helper" "$@"
+"$lldb" -O "command script import \"$helper\"" "$@"

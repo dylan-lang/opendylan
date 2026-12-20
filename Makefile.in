@@ -263,31 +263,31 @@ cli3:
 # Install stage installs stage 3 into prefix
 install-stage:
 	@echo Preparing to install Open Dylan in $(DESTDIR)$(prefix)...
-	@install -d $(DESTDIR)$(prefix)
+	@install -d "$(DESTDIR)$(prefix)"
 	@echo Copying sources to $(DESTDIR)$(prefix)/sources...
-	@rm -rf $(DESTDIR)$(prefix)/sources
-	@cp -R $(srcdir)/sources $(DESTDIR)$(prefix)
-	@find $(DESTDIR)$(prefix)/sources -depth -name '.*' -exec rm -rf {} \;
-	@-rm -rf $(DESTDIR)$(prefix)/sources/bootstrap1-registry
+	@rm -rf "$(DESTDIR)$(prefix)/sources"
+	@cp -R $(srcdir)/sources "$(DESTDIR)$(prefix)"
+	@find "$(DESTDIR)$(prefix)/sources" -depth -name '.*' -exec rm -rf {} \;
+	@-rm -rf "$(DESTDIR)$(prefix)/sources/bootstrap1-registry"
 	@echo Installing Open Dylan in $(DESTDIR)$(prefix)
-	@install -d $(DESTDIR)/$(prefix)/bin $(DESTDIR)/$(prefix)/databases $(DESTDIR)/$(prefix)/lib $(DESTDIR)$(prefix)/lib/runtime
-	@install -d $(DESTDIR)/$(prefix)/share/opendylan $(DESTDIR)$(prefix)/include/opendylan
-	@cp -R $(abs_builddir)/Bootstrap.3/bin $(DESTDIR)$(prefix)
+	@install -d "$(DESTDIR)/$(prefix)/bin" "$(DESTDIR)/$(prefix)/databases" "$(DESTDIR)/$(prefix)/lib" "$(DESTDIR)$(prefix)/lib/runtime"
+	@install -d "$(DESTDIR)/$(prefix)/share/opendylan" "$(DESTDIR)$(prefix)/include/opendylan"
+	@cp -R "$(abs_builddir)/Bootstrap.3/bin" "$(DESTDIR)$(prefix)"
 	# Copy BOOTSTRAP_3_STATICS to /bin
-	@cp -R $(abs_builddir)/Bootstrap.3/sbin/* $(DESTDIR)$(prefix)/bin
-	@ln -sf $(DESTDIR)$(prefix)/bin/deft-app $(DESTDIR)$(prefix)/bin/deft
-	@cp -R $(abs_builddir)/Bootstrap.3/databases $(DESTDIR)$(prefix)
-	@-cp -R $(abs_builddir)/Bootstrap.3/include/opendylan $(DESTDIR)$(prefix)/include
+	@cp -R "$(abs_builddir)/Bootstrap.3/sbin/"* "$(DESTDIR)$(prefix)/bin"
+	@ln -sf "$(DESTDIR)$(prefix)/bin/deft-app" "$(DESTDIR)$(prefix)/bin/deft"
+	@cp -R "$(abs_builddir)/Bootstrap.3/databases" "$(DESTDIR)$(prefix)"
+	@-cp -R "$(abs_builddir)/Bootstrap.3/include/opendylan" "$(DESTDIR)$(prefix)/include"
 	@# We use force here because on macOS, the lib directory likely contains read-only
 	@# static libraries for the Boehm GC.
-	@cp -Rf $(abs_builddir)/Bootstrap.3/lib $(DESTDIR)$(prefix)
-	@cp -Rf $(abs_builddir)/Bootstrap.3/share/opendylan $(DESTDIR)$(prefix)/share
-	@cp -R $(srcdir)/tools/lldb $(DESTDIR)$(prefix)/share/opendylan
-	@cp -R $(srcdir)/tools/bash_completion $(DESTDIR)$(prefix)/share/opendylan
-	@cp $(srcdir)/tools/scripts/dylan-lldb $(DESTDIR)$(prefix)/bin
-	@cp $(srcdir)/License.txt $(DESTDIR)$(prefix)
-	@cp $(srcdir)/README.md $(DESTDIR)$(prefix)
-	@cp $(srcdir)/BUILDING.rst $(DESTDIR)$(prefix)
+	@cp -Rf "$(abs_builddir)/Bootstrap.3/lib" "$(DESTDIR)$(prefix)"
+	@cp -Rf "$(abs_builddir)/Bootstrap.3/share/opendylan" "$(DESTDIR)$(prefix)/share"
+	@cp -R $(srcdir)/tools/lldb "$(DESTDIR)$(prefix)/share/opendylan"
+	@cp -R $(srcdir)/tools/bash_completion "$(DESTDIR)$(prefix)/share/opendylan"
+	@cp $(srcdir)/tools/scripts/dylan-lldb "$(DESTDIR)$(prefix)/bin"
+	@cp $(srcdir)/License.txt "$(DESTDIR)$(prefix)"
+	@cp $(srcdir)/README.md "$(DESTDIR)$(prefix)"
+	@cp $(srcdir)/BUILDING.rst "$(DESTDIR)$(prefix)"
 	@echo Done!
 
 install: 3-stage-bootstrap install-stage
@@ -356,6 +356,11 @@ html:
 
 version = @VERSION@
 
+# config.jam refers to the release directory, which becomes $(SYSTEM_ROOT)
+# when the release is installed. That path may contain spaces, so it is
+# quoted as \"$(SYSTEM_ROOT)/...\", except in RTLIBS_INSTALL, a list of
+# files to copy, where the quotes would become part of the names. The
+# backslashes are doubled once for make and the shell, and again for sed.
 dist: 3-stage-bootstrap
 	@echo "Copying files to release directory..."
 	mkdir -p release/opendylan-$(version)/bin
@@ -373,7 +378,9 @@ dist: 3-stage-bootstrap
 	-cp -R Bootstrap.3/include/opendylan release/opendylan-$(version)/include
 	cp -R Bootstrap.3/lib release/opendylan-$(version)/
 	cp -R Bootstrap.3/share/opendylan release/opendylan-$(version)/share
-	sed "s;`pwd`/release/opendylan-$(version);\$$(SYSTEM_ROOT);g" sources/jamfiles/config.jam >release/opendylan-$(version)/share/opendylan/build-scripts/config.jam
+	sed -e "/^RTLIBS_INSTALL/s;`pwd`/release/opendylan-$(version);\$$(SYSTEM_ROOT);g" \
+	    -e "s;`pwd`/release/opendylan-$(version)\([^ ]*\);\\\\\"\$$(SYSTEM_ROOT)\1\\\\\";g" \
+	    sources/jamfiles/config.jam >release/opendylan-$(version)/share/opendylan/build-scripts/config.jam
 	cp -R $(srcdir)/tools/lldb release/opendylan-$(version)/share/opendylan
 	cp -R $(srcdir)/tools/bash_completion release/opendylan-$(version)/share/opendylan
 	cp $(srcdir)/tools/scripts/dylan-lldb release/opendylan-$(version)/bin
