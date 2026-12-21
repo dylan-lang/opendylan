@@ -562,7 +562,7 @@ static void compute_deadline(struct timespec *abstime, long ms)
   gettimeofday(&tv, NULL);
   abstime->tv_sec = tv.tv_sec + ms / 1000;
   abstime->tv_nsec = tv.tv_usec * 1000 + (ms % 1000) * 1000000;
-  if (abstime->tv_nsec > 1000000000L) {
+  if (abstime->tv_nsec >= 1000000000L) {
     abstime->tv_sec += abstime->tv_nsec / 1000000000L;
     abstime->tv_nsec = abstime->tv_nsec % 1000000000L;
   }
