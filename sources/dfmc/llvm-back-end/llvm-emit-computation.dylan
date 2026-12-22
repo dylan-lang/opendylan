@@ -1901,7 +1901,9 @@ define method emit-computation
   if (continue?)
     ins--block(back-end, continue-bb);
     let protect-temp = c.protected-temporary;
-    let protect-value = protect-temp & temporary-value(protect-temp);
+    let protect-value
+      = instance?(protect-temp, <multiple-value-temporary>)
+      & temporary-value(protect-temp);
     let protected
       = op--protect-temporary(back-end, protect-temp, protect-value);
 

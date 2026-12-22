@@ -276,14 +276,8 @@ define test issue-1455 ()
   check-true("no other values were returned", empty?(more));
 end;
 
-define test issue-1523 (expected-to-fail-reason: "needs a release after 2024.1")
+define test issue-1523 ()
   // Loop merge for a can be eliminated as dead code
-
-  assert-true(#f);
-
-  /* This causes an illegal instruction trap. Uncomment this after the release following
-     2024.1 is live.
-
   let value
     = iterate loop (a = #f, b = 1)
         if (b == 3)
@@ -294,8 +288,32 @@ define test issue-1523 (expected-to-fail-reason: "needs a release after 2024.1")
       end;
   check-equal("Loop with dead iteration variables executes properly",
               value, 3);
-  */
 end;
+
+define test issue-1849 (expected-to-fail-reason: "needs a release after 2026.2")
+  assert-true(#f);
+
+  /* This causes an illegal instruction trap. Uncomment this after the release following
+     2026.2 is live.
+
+  let l = #();
+  local
+    method h (o) => ()
+      l := add(l, o);
+    end,
+    method f () => ()
+      let result = block ()
+                     h(1);
+                     "result"
+                   cleanup
+                     h(2);
+                   end;
+      h(result);
+    end;
+  f();
+  assert-equal(#("result", 2, 1), l);
+  */
+end test;
 
 define suite dylan-regressions-test-suite ()
   test bug-2766;
@@ -321,4 +339,5 @@ define suite dylan-regressions-test-suite ()
   test issue-1095;
   test issue-1455;
   test issue-1523;
+  test issue-1849;
 end suite;
