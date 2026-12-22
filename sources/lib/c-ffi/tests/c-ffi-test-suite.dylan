@@ -266,6 +266,8 @@ define suite c-ffi-module-test-suite ()
   test c-string-test;
   test bug-393;
   test c-function-test;
+  test c-function-narrow-integer-test;
+  test c-function-narrow-integer-truncation-test;
   test c-function-indirect;
   test bug-217;
   test bug-321;

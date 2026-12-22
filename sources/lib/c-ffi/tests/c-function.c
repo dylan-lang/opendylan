@@ -26,6 +26,29 @@ signed short incr_signed_short(signed short i)
   return i + 1;
 }
 
+/* Return a narrow argument as an int. On some platforms the caller must
+   extend the argument, and these return the wrong value if it didn't. */
+
+int widen_unsigned_char(unsigned char i)
+{
+  return i;
+}
+
+int widen_signed_char(signed char i)
+{
+  return i;
+}
+
+int widen_unsigned_short(unsigned short i)
+{
+  return i;
+}
+
+int widen_signed_short(signed short i)
+{
+  return i;
+}
+
 size_t incr_size_t(size_t s)
 {
   return s + 1;

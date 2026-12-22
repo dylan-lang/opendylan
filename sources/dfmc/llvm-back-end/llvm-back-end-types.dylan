@@ -409,3 +409,47 @@ define method llvm-c-function-type
        return-type: return-type,
        varargs?: #f)
 end method;
+
+// Attributes for the parameters and result of a C function.
+//
+// On many platforms (including aarch64-darwin, and x86_64 other than
+// Windows) C code relies on integers narrower than 32 bits having been
+// extended by whichever side passes or returns them. LLVM only does
+// this for values marked signext or zeroext. On others (such as
+// aarch64-linux) the receiving side extends them, and the upper bits
+// are unspecified, so marking them is unnecessary but harmless.
+//
+// FIXME the riscv64 ABI also requires 32-bit integers, even unsigned
+// ones, to be sign-extended to 64 bits
+define method llvm-c-function-attributes
+    (back-end :: <llvm-back-end>,
+     o :: type-union(<&c-function>, <&c-callable-function>),
+     #key function-attributes :: <llvm-attributes> = $llvm-attribute-none)
+ => (attributes :: <llvm-attribute-list>);
+  local
+    method extension-attribute (type) => (attribute :: <llvm-attributes>);
+      let llvm-type = llvm-reference-type(back-end, type);
+      if (instance?(type, <&raw-type>)
+            & instance?(llvm-type, <llvm-integer-type>)
+            & llvm-type.llvm-integer-type-width < 32)
+        if (raw-type-signed?(type))
+          $llvm-attribute-sext
+        else
+          $llvm-attribute-zext
+        end if
+      else
+        $llvm-attribute-none
+      end if
+    end method;
+  let signature = o.c-signature;
+  make(<llvm-attribute-list>,
+       function-attributes: function-attributes,
+       return-attributes:
+         if (empty?(signature.^signature-values))
+           $llvm-attribute-none
+         else
+           extension-attribute(signature.^signature-values.first)
+         end if,
+       parameter-attributes:
+         map(extension-attribute, signature.^signature-required))
+end method;

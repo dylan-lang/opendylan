@@ -75,6 +75,21 @@ define c-callable-wrapper dylan-always-one of always-one
 end;
 ignore(dylan-always-one);
 
+/// Return narrow integers that C loads into an int
+define c-callable-wrapper dylan-signed-char-at of c-signed-char-at
+  parameter p :: <C-signed-char*>;
+  result r :: <C-raw-signed-char>;
+  c-name: "dylan_signed_char_at"
+end;
+ignore(dylan-signed-char-at);
+
+define c-callable-wrapper dylan-signed-short-at of c-signed-short-at
+  parameter p :: <C-signed-short*>;
+  result r :: <C-raw-signed-short>;
+  c-name: "dylan_signed_short_at"
+end;
+ignore(dylan-signed-short-at);
+
 define test c-callable-test ()
   *callback-flag* := #f;
 
