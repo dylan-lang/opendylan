@@ -1,6 +1,9 @@
 AC_INIT([Open Dylan], [2026.3pre1])
 AC_PREREQ(2.50)
 
+AS_CASE([`pwd`], [*\ *],
+        [AC_MSG_ERROR([Open Dylan can't be built in a directory whose path contains spaces. It can be installed in one, using --prefix.])])
+
 # Directory for config.guess etc.
 AC_CONFIG_AUX_DIR(config/build-aux)
 

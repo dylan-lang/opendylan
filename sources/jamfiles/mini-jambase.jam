@@ -258,7 +258,7 @@ rule FGristFiles
 #
 
 rule FDefines { return -D$(<) ; }
-rule FIncludes { return -I$(<) ; }
+rule FIncludes { return -I\"$(<)\" ; }
 
 #
 # Actions
