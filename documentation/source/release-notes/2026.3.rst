@@ -45,6 +45,10 @@ System
   :class:`io:streams:<file-exists-error>` is signaled correctly, rather than causing a
   subsequent :drm:`<type-error>`.
 
+* On macOS, Linux, FreeBSD and NetBSD, :gf:`run-application` now starts programs
+  quickly even when the limit on open files is high. As a result,
+  Open Dylan now requires glibc 2.34 (released in August 2021) or later on Linux.
+
 C-FFI
 -----
 

@@ -19,6 +19,9 @@
 #include <pwd.h>
 #include <grp.h>
 #include <string.h>
+#ifdef __APPLE__
+#include <spawn.h>
+#endif
 
 
 #ifdef __APPLE__
@@ -61,12 +64,55 @@ int system_spawn(char *program, char **argv, char **envp, char *dir,
                  int inherit_console,
                  int stdin_fd, int stdout_fd, int stderr_fd)
 {
-  int pid = vfork();
-  int fd;
+  int pid;
   sigset_t sset;
 
-  if (pid != 0)
+  /* We must close all the file descriptors except the std... ones.
+
+     Traditionally this was done with a for loop, but this can be *very* slow
+     on modern platforms where there could, potentially, be millions of possible
+     descriptors.
+
+     Most platforms now have `closefrom` available, which closes them all in
+     one call. macOS doesn't have `closefrom`, so there we use `posix_spawn`
+     options to do it. (Unfortunately, macOS's posix_spawn options are
+     macOS-only so switching to it on all platforms also isn't an option :-/) */
+
+#ifdef __APPLE__
+  /* Set up posix_spawn *before* forking, so that we don't have to allocate
+     between fork and exec. */
+  posix_spawnattr_t attributes;
+  posix_spawn_file_actions_t actions;
+
+  if (posix_spawnattr_init(&attributes) != 0)
+    return -1;
+  if (posix_spawn_file_actions_init(&actions) != 0) {
+    posix_spawnattr_destroy(&attributes);
+    return -1;
+  }
+
+  /* POSIX_SPAWN_SETEXEC makes posix_spawn exec, rather than start a process.
+     POSIX_SPAWN_CLOEXEC_DEFAULT makes it close open files on exec.
+     Both are Apple-only options. */
+  posix_spawnattr_setflags(&attributes,
+                           POSIX_SPAWN_SETEXEC | POSIX_SPAWN_CLOEXEC_DEFAULT);
+
+  /* Keep stdin, stdout and stderr, iff they're open. */
+  int given[3] = { stdin_fd, stdout_fd, stderr_fd };
+  for (int fd = 0; fd <= 2; fd++) {
+    if (given[fd] >= 0 || fcntl(fd, F_GETFD) != -1)
+      posix_spawn_file_actions_addinherit_np(&actions, fd);
+  }
+#endif
+
+  pid = vfork();
+  if (pid != 0) {
+#ifdef __APPLE__
+    posix_spawn_file_actions_destroy(&actions);
+    posix_spawnattr_destroy(&attributes);
+#endif
     return pid;
+  }
 
   if (dir) {
     /* Set a new working directory */
@@ -91,12 +137,16 @@ int system_spawn(char *program, char **argv, char **envp, char *dir,
   if (stderr_fd >= 0)
     dup2(stderr_fd, 2);
 
+#ifdef __APPLE__
+  /* Exec the program and close all other fds in one step (see above). */
+  posix_spawn(NULL, program, &actions, &attributes, argv, envp);
+#else
   /* Close all other fds. */
-  for (fd = sysconf(_SC_OPEN_MAX) - 1; fd > 2; fd--)
-    close(fd);
+  closefrom(3);
 
   /* Exec the program. */
   execve(program, argv, envp);
+#endif
 
   /* The exec didn't work, flame out. */
   _exit(127);
